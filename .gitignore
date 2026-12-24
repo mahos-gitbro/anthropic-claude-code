@@ -1,6 +1,3 @@
 __pycache__/
 .pytest_cache/
-cases/*/footage/
-cases/*/voice/
-cases/*/records/
-cases/*/build/
+cases/

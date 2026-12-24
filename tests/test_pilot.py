@@ -13,7 +13,9 @@ import pilot
 # Everyone and everything here is invented.
 CASE = {
     **pilot.TEMPLATE,
-    "agency": {"name": "Example City Police", "records_contact": "records@example.com"},
+    "agencies": [{"name": "Example City Police", "records_contact": "records@example.com",
+                  "extra_requests": ["Parking policy."]},
+                 {"name": "Example County Sheriff", "records_contact": "", "extra_requests": []}],
     "records_law": "the Example Records Act",
     "incident": {"date": "2024-01-02", "location": "Example City", "summary": "A traffic stop",
                  "case_number": ""},
@@ -97,7 +99,9 @@ def test_edit_voids_approval(folder):
 
 def test_foia_letter(folder):
     pilot.cmd_foia(folder, None)
-    assert "Under the Example Records Act" in (folder / "foia.txt").read_text()
+    city = (folder / "foia-example-city-police.txt").read_text()
+    assert "Under the Example Records Act" in city and "6. Parking policy." in city
+    assert "6." not in (folder / "foia-example-county-sheriff.txt").read_text()
 
 
 def test_draft_sends_only_verified_facts(folder, monkeypatch):

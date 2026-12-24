@@ -20,7 +20,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | Step | Command | Who |
 |---|---|---|
 | 1. Open the case | `python src/pilot.py new my-case` | Person picks it |
-| 2. Write the records request | `python src/pilot.py foia my-case` | Person confirms the statute, signs, sends |
+| 2. Write one records request per agency | `python src/pilot.py foia my-case` | Person confirms the statute, signs, sends |
 | 3. Log facts and clips | edit `cases/my-case/case.json` | Person verifies each one |
 | 4. Draft the script | `python src/pilot.py draft my-case` | Automated |
 | 5. Run the gate | `python src/pilot.py check my-case` | Automated |
@@ -45,7 +45,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 }
 ```
 
-- `status`: charged, convicted, acquitted, dismissed, not_charged, not_applicable
+- `status`: charged, convicted, deferred (plea entered, no final conviction), acquitted, dismissed, not_charged, not_applicable
 - `kind`: court_record, agency_record, footage, news. News alone cannot support a claim.
 - `rights`: public_record, licensed, own. Anything else blocks the cut.
 - `outcome`: true on the fact that states how a person's case ended or where it stands.
@@ -64,4 +64,5 @@ whether a video is defamatory. Read the script against the records before signin
 python -m pytest
 ```
 
-Git ignores footage, voice, records and builds. Back them up elsewhere.
+Git ignores everything in `cases/`. Case files hold unverified claims about real people. Back them up
+somewhere private.

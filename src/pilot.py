@@ -15,14 +15,14 @@ WORDS_PER_SECOND = 2.5
 MIN_MINUTES = 8
 RECORD_KINDS = {"court_record", "agency_record", "footage"}
 CLEARED_RIGHTS = {"public_record", "licensed", "own"}
-STATUSES = {"charged", "convicted", "acquitted", "dismissed", "not_charged", "not_applicable"}
+STATUSES = {"charged", "convicted", "deferred", "acquitted", "dismissed", "not_charged", "not_applicable"}
 GUILT = re.compile(
     r"\b(guilty|criminals?|murder(?:er|ed|s)|killers?|thie(?:f|ves)|robbers?|rapists?|"
     r"abusers?|fraudsters?|corrupt|committed|perpetrators?|illegally|unlawfully)\b", re.I)
 
 TEMPLATE = {
     "working_title": "",
-    "agency": {"name": "", "records_contact": ""},
+    "agencies": [{"name": "", "records_contact": "", "extra_requests": []}],
     "records_law": "",
     "incident": {"date": "", "location": "", "summary": "", "case_number": ""},
     "people": [],
@@ -195,14 +195,17 @@ def cmd_new(folder, args):
 
 def cmd_foia(folder, args):
     case = load(folder / "case.json")
-    inc, agency = case["incident"], case["agency"]
-    missing = [k for k, v in {"agency.name": agency["name"], "records_law": case["records_law"],
+    inc, agencies = case["incident"], case["agencies"]
+    named = agencies and all(a["name"] for a in agencies)
+    missing = [k for k, v in {"agencies.name": named, "records_law": case["records_law"],
                               "incident.date": inc["date"], "incident.location": inc["location"],
                               "incident.summary": inc["summary"]}.items() if not v]
     if missing:
         sys.exit("Fill in first: " + ", ".join(missing))
     number = f"\nCase or incident number: {inc['case_number']}" if inc["case_number"] else ""
-    letter = f"""To: Records Custodian, {agency['name']}
+    for agency in agencies:
+        extra = "".join(f"\n{n}. {item}" for n, item in enumerate(agency["extra_requests"], 6))
+        letter = f"""To: Records Custodian, {agency['name']}
 {agency['records_contact']}
 Date: {datetime.date.today()}
 
@@ -218,7 +221,7 @@ Location: {inc['location']}{number}
 2. 911 and dispatch audio, and the dispatch (CAD) log.
 3. Incident, arrest and supplemental reports.
 4. Use-of-force reports and any completed internal review findings.
-5. Charging documents and final disposition, if held by your office.
+5. Charging documents and final disposition, if held by your office.{extra}
 
 Please send records electronically and release them as they become available. If any part is
 withheld or redacted, please cite the exemption and release the rest. Please send a cost
@@ -227,8 +230,11 @@ estimate before incurring any fee.
 Name: ____________________
 Email: ____________________
 """
-    (folder / "foia.txt").write_text(letter)
-    print(f"Wrote {folder}/foia.txt. Confirm the statute and contact, then sign and send.")
+        slug = re.sub(r"[^a-z0-9]+", "-", agency["name"].lower()).strip("-")
+        path = folder / f"foia-{slug}.txt"
+        path.write_text(letter)
+        print(f"Wrote {path}")
+    print("Confirm the statute and contact, then sign and send.")
 
 
 def cmd_draft(folder, args):
